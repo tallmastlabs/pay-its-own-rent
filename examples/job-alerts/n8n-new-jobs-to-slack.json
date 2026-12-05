@@ -1,0 +1,45 @@
+{
+  "name": "New jobs at your target companies → Slack (Rentley Jobs Feed)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [ { "field": "days", "triggerAtHour": 8 } ] }
+      },
+      "name": "Every morning at 8",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/rentley~jobs-feed/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"presets\": [\"ai-labs\"],\n  \"boards\": [\"Stripe\"],\n  \"mode\": \"newOnly\",\n  \"titleKeywords\": [\"engineer\"],\n  \"locations\": [\"Remote\", \"US\"]\n}",
+        "options": { "timeout": 300000 }
+      },
+      "name": "Run Jobs Feed (only new)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "notes": "Credential: Header Auth, name 'Authorization', value 'Bearer <your Apify API token>'. Edit presets/boards/keywords in the body."
+    },
+    {
+      "parameters": {
+        "channel": "#jobs",
+        "text": "=New: *{{ $json.title }}* at {{ $json.company }} ({{ $json.location || 'location n/a' }})\n{{ $json.url }}"
+      },
+      "name": "Post each new job to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [480, 0]
+    }
+  ],
+  "connections": {
+    "Every morning at 8": { "main": [ [ { "node": "Run Jobs Feed (only new)", "type": "main", "index": 0 } ] ] },
+    "Run Jobs Feed (only new)": { "main": [ [ { "node": "Post each new job to Slack", "type": "main", "index": 0 } ] ] }
+  }
+}
