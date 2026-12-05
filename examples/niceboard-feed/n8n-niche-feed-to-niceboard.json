@@ -1,0 +1,234 @@
+{
+  "name": "Keep a niche Niceboard job board stocked from company career pages",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Keep a niche Niceboard job board stocked from company career pages\n\n**Who it's for:** owners of niche job boards on Niceboard who want current jobs from company career sites (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Personio, Recruitee) without copying them by hand.\n\n**How it works**\n1. Every morning **Settings** holds your niche: title keywords, words to exclude, and a feed name.\n2. **Refresh feed** runs the Rentley (rentleyai) Jobs Feed actor on Apify in XML feed mode. It adds new matching jobs, drops closed ones, and keeps one permanent feed link.\n3. **Feed links** gives you that link. Paste it once into Niceboard's job import settings; after that the board picks up each refresh.\n\n**Setup (5 minutes)**\n- Apify account + API token, added as a Header Auth credential (`Authorization: Bearer <token>`).\n- Run the workflow once, copy `xmlFeedUrl` from **Feed links**, and add it as an XML import in your Niceboard admin. Use `reference` as the unique ID.\n\n**Cost:** $3 to $4 per 1,000 new jobs depending on your Apify plan, plus $0.50 per feed refresh. Jobs already in the feed are free.\n\nSample feed (social media & creator jobs): https://rentleyai.com/job-board-feeds/niceboard.html",
+        "height": 620,
+        "width": 460,
+        "color": 5
+      },
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -220
+      ],
+      "id": "0f1e5b0a-1a11-4c55-9c1e-000000000001"
+    },
+    {
+      "parameters": {
+        "content": "### 1. Your niche\nEdit **Settings**. `presets: all-companies` searches about 190 verified company boards; add your own in `boards` (company names or career-site links).",
+        "height": 300,
+        "width": 440,
+        "color": 7
+      },
+      "name": "Step 1 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -220
+      ],
+      "id": "0f1e5b0a-1a11-4c55-9c1e-000000000002"
+    },
+    {
+      "parameters": {
+        "content": "### 2. Refresh and hand over\nThe feed link never changes, so Niceboard only needs it once. `newJobs` says how many jobs this run added.",
+        "height": 300,
+        "width": 440,
+        "color": 7
+      },
+      "name": "Step 2 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        -220
+      ],
+      "id": "0f1e5b0a-1a11-4c55-9c1e-000000000003"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "name": "Every morning at 6",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        40,
+        0
+      ],
+      "id": "0f1e5b0a-1a11-4c55-9c1e-000000000004"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "feedName",
+              "value": "social-media-jobs",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "presets",
+              "value": "[\"all-companies\"]",
+              "type": "array"
+            },
+            {
+              "id": "s3",
+              "name": "boards",
+              "value": "[]",
+              "type": "array"
+            },
+            {
+              "id": "s4",
+              "name": "titleKeywords",
+              "value": "[\"social media\", \"creator\", \"community manager\", \"content creator\", \"content strategist\", \"influencer\", \"social\"]",
+              "type": "array"
+            },
+            {
+              "id": "s5",
+              "name": "excludeTitleKeywords",
+              "value": "[\"engineer\", \"social impact\", \"social science\", \"sales\", \"worker\", \"support\", \"clinical\"]",
+              "type": "array"
+            },
+            {
+              "id": "s6",
+              "name": "titleMatch",
+              "value": "wholeWord",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "id": "0f1e5b0a-1a11-4c55-9c1e-000000000005"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/rentley~jobs-feed/run-sync?outputRecordKey=SUMMARY&timeout=290",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ presets: $json.presets, boards: $json.boards, titleKeywords: $json.titleKeywords, excludeTitleKeywords: $json.excludeTitleKeywords, titleMatch: $json.titleMatch, xmlFeed: true, feedName: $json.feedName }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "name": "Refresh feed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        0
+      ],
+      "id": "0f1e5b0a-1a11-4c55-9c1e-000000000006",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Apify API token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "xmlFeedUrl",
+              "value": "={{ $json.feed.url }}",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "jobsInFeed",
+              "value": "={{ $json.feed.jobs }}",
+              "type": "number"
+            },
+            {
+              "id": "f3",
+              "name": "newJobs",
+              "value": "={{ $json.feed.newJobs }}",
+              "type": "number"
+            },
+            {
+              "id": "f4",
+              "name": "csvUrl",
+              "value": "={{ $json.feed.csvUrl }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Feed links",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        760,
+        0
+      ],
+      "id": "0f1e5b0a-1a11-4c55-9c1e-000000000007"
+    }
+  ],
+  "connections": {
+    "Every morning at 6": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Refresh feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh feed": {
+      "main": [
+        [
+          {
+            "node": "Feed links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
