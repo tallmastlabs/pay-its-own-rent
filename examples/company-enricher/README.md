@@ -13,7 +13,7 @@ Rows with an empty `enrichedAt` are enriched once, up to 200 per run.
 
 ## Cost
 
-$0.002 per site enriched on Apify, so 1,000 companies is about $2. Apify's free plan includes monthly credit. Unreachable sites aren't charged.
+$0.001 per site enriched on Apify, so 1,000 companies is about $1. Apify's free plan includes monthly credit. Unreachable sites aren't charged.
 
 ## Use responsibly
 
