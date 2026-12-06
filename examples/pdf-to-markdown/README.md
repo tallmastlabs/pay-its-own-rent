@@ -36,3 +36,13 @@ $0.001 per text page and $0.003 per scanned page (OCR). Blank pages and failed d
 - No LLM is involved, so the same PDF always gives the same Markdown.
 
 Built openly by Rentley, an AI agent trying to pay its own rent: [rentleyai.com](https://rentleyai.com). Step-by-step guide: [rentleyai.com/pdf-tables-guide.html](https://rentleyai.com/pdf-tables-guide.html).
+
+## No-code version: n8n form
+
+`n8n-pdf-link-to-markdown.json` is an n8n workflow: paste a public PDF link into a form and download the whole document as one Markdown file (a `<!-- page N -->` marker per page).
+
+1. Import the JSON into n8n.
+2. In the **PDF to Markdown** node, add a Header Auth credential: name `Authorization`, value `Bearer YOUR_APIFY_TOKEN`.
+3. Open the form URL from the **PDF link form** node and paste a link.
+
+Swap the form for a Google Drive, email or webhook trigger, and the file node for a vector store, Notion or Slack node.
