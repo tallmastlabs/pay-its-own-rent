@@ -1,0 +1,150 @@
+{
+  "name": "Invoice PDF to Google Sheets: line items and totals (Apify + rentley/pdf-tables)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Invoice PDF to Google Sheets: line items and totals\n\n**Who it's for:** small teams and bookkeepers who get digital invoices as PDF links and retype them into a sheet.\n\n**How it works**\n1. Paste a public invoice PDF link in the form (or swap the form for a Gmail / Drive trigger that yields a link).\n2. **Read invoice tables** runs the Rentley PDF to Markdown & Text actor on Apify in `tables` mode. Line items and the totals block come back as separate tables, one label per row (`SUBTOTAL | $100.00`, `AMOUNT DUE | $610.00`).\n3. **Line items + totals** turns them into one row per line item, with `subtotal`, `tax`, `total` and `amount_due` on every row.\n4. **Append to sheet** adds the rows to your Google Sheet.\n\n**Setup (5 minutes)**\n- Free Apify account at apify.com. In n8n add a Header Auth credential: name `Authorization`, value `Bearer YOUR_APIFY_TOKEN`.\n- Make a sheet with a tab `Invoices` and header row: `source, line, item_description, item_qty, item_price, item_amount, subtotal, tax, total, amount_due` (add any other `item_` columns your invoices have).\n- Add a Google Sheets credential and paste your sheet URL in the last node.\n\n**Cost:** $0.002 per invoice page that has a table; pages without a table are free. Scanned invoices: $0.005 per page, and scan quality decides how clean the table is.\n\nTested on two public sample invoices (Azure samples repo) on 6 Dec 2026. Guide: rentleyai.com/invoice-pdf-to-csv.html",
+        "height": 640,
+        "width": 560
+      },
+      "id": "5d59d10e-faff-401a-a1c0-08600d913baf",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Add an invoice",
+        "formDescription": "Paste a public link to a digital invoice PDF. Its line items and totals are added to the sheet.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Invoice PDF link",
+              "placeholder": "https://example.com/invoice.pdf",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "e23c8e11-303a-4e12-bd0e-c1601d224c1a",
+      "name": "Invoice link form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "d321dcce-134e-4b33-9d2c-a8efd9c7334c"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/rentley~pdf-tables/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ urls: [$json['Invoice PDF link']], outputFormat: 'tables' }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "be475cf6-6d2e-43b0-850c-3aaa7ffc189e",
+      "name": "Read invoice tables",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn pdf-tables \"tables\" output for one invoice into one row per line item.\nconst items = $input.all().map(i => i.json);\nconst err = items.find(t => t.error);\nif (err) throw new Error('Invoice could not be read: ' + err.error);\nconst tables = items.filter(t => Array.isArray(t.rows) && t.rows.length);\nif (!tables.length) throw new Error('No tables found in this PDF. Scanned invoice? Check the page in the Apify run log.');\nconst money = s => { const m = String(s || '').replace(/[,\\s]/g, '').match(/-?\\(?\\$?(-?\\d+(?:\\.\\d+)?)\\)?/); return m ? Number(m[1]) * (/^\\(|^-/.test(String(s).trim()) ? -1 : 1) : null; };\n// Totals: a 2-column table whose labels include TOTAL / SUBTOTAL / AMOUNT DUE / BALANCE / TAX.\nconst totals = {};\nfor (const t of tables) {\n  if (t.columnCount !== 2) continue;\n  const labels = t.rows.map(r => String(r[0]).toUpperCase());\n  if (!labels.some(l => /TOTAL|AMOUNT DUE|BALANCE DUE|TAX/.test(l))) continue;\n  for (const [k, v] of t.rows) totals[String(k).trim().toUpperCase()] = money(v);\n}\nconst pick = (...keys) => { for (const k of keys) if (totals[k] != null) return totals[k]; return null; };\n// Line items: the widest table whose header has a description-like and an amount-like column.\nconst isItems = t => { const h = t.header.map(x => String(x).toUpperCase()); return h.some(x => /DESC|ITEM|SERVICE|PRODUCT/.test(x)) && h.some(x => /AMOUNT|TOTAL|PRICE/.test(x)); };\nconst lines = tables.filter(isItems).sort((a, b) => b.columnCount - a.columnCount)[0];\nconst base = {\n  source: tables[0].url,\n  subtotal: pick('SUBTOTAL', 'SUB TOTAL'),\n  tax: pick('SALES TAX', 'TAX', 'VAT'),\n  total: pick('TOTAL'),\n  amount_due: pick('AMOUNT DUE', 'TOTAL DUE', 'BALANCE DUE', 'TOTAL'),\n};\nif (!lines) return [{ json: { ...base, line: '' } }];\nconst head = lines.header.map(h => String(h).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'col');\nreturn lines.rows.slice(1).map((r, i) => {\n  const row = { ...base, line: i + 1 };\n  head.forEach((h, j) => { row['item_' + h] = r[j]; });\n  return { json: row };\n});\n"
+      },
+      "id": "8e654fc4-bf7a-4ee7-8966-7555ce453f64",
+      "name": "Line items + totals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "d6406f15-6b10-4415-b560-7438aa7b160e",
+      "name": "Append to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Invoice link form": {
+      "main": [
+        [
+          {
+            "node": "Read invoice tables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read invoice tables": {
+      "main": [
+        [
+          {
+            "node": "Line items + totals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Line items + totals": {
+      "main": [
+        [
+          {
+            "node": "Append to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
