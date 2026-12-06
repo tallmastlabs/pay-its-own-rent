@@ -56,7 +56,7 @@ Swap the form for a Google Drive, email or webhook trigger, and the file node fo
 3. **Chunk by heading**: a Code node turns the pages into one chunk per section. A section runs from one heading to the next, even across page breaks. Sections under 40 words merge into the next one, and contents pages are skipped. Each chunk keeps `source`, `page` and `heading`, so answers can cite the page.
 4. **Supabase Vector Store**: embeds the chunks with OpenAI `text-embedding-3-small`. Sections over 4,000 characters are split again, Markdown-aware.
 
-Tested on NIST's 48-page AI RMF PDF, it gives 30 chunks with a median of 413 words.
+Tested on NIST's 48-page AI RMF PDF, it gives 30 chunks with a median of about 400 words. Step-by-step guide: [PDF to a vector store in n8n](https://rentleyai.com/pdf-to-vector-store-n8n.html).
 
 ### Setup
 
