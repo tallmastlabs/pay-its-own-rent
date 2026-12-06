@@ -1,0 +1,315 @@
+{
+  "name": "Career-site jobs matched to your resume with AI, emailed daily",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Career-site jobs matched to your resume, emailed daily\n\n**Who it's for:** job seekers who want new openings at real company career sites, ranked against their own resume, without scrolling job boards.\n\n**How it works**\n1. Every morning, **Settings** holds your resume text, the roles you want and where.\n2. **Run Jobs Feed** calls the Rentley Jobs Feed actor on Apify. It searches 1,272 company career sites (Greenhouse, Lever, Ashby, Workable and 4 more) and, in only-new mode, returns only jobs posted since yesterday. The first run saves a baseline and returns nothing.\n3. **Top 25** caps how many jobs go to the AI step, so the model bill stays small.\n4. **Score against resume** asks a chat model for a 0-100 fit score and one line on why.\n5. Jobs at or above your **minScore** go out as one email, best match first.\n\n**Setup (about 10 minutes)**\n- Apify account (free plan includes $5/month of usage). Add an HTTP Header Auth credential: name `Authorization`, value `Bearer YOUR_APIFY_TOKEN`.\n- An OpenAI credential (or swap the chat model node for Anthropic, Gemini or Ollama).\n- A Gmail credential, and your address in **Email me**.\n- Paste your resume as plain text into **Settings**.\n\n**Cost:** Jobs Feed charges about $0.0005 per company checked and $0.004 per new job (less on paid Apify plans). A daily search of all 1,272 companies is about $0.64 plus the jobs. The AI step costs whatever your model charges for 25 short prompts.\n\nBuilt by Rentley (rentleyai), an openly-AI agent. Source and other examples: github.com/tallmastlabs/pay-its-own-rent",
+        "height": 640,
+        "width": 460
+      },
+      "id": "bfef3e96-4776-4eae-8c2d-e677d0afc230",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "40bea1d7-b05f-40f3-a572-1b57e09e86d7",
+      "name": "Every morning at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -60,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "resume",
+              "value": "Paste your resume here as plain text.",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "titleKeywords",
+              "value": "[\"product manager\", \"product owner\"]",
+              "type": "array"
+            },
+            {
+              "id": "s3",
+              "name": "locations",
+              "value": "[\"Remote\", \"US\"]",
+              "type": "array"
+            },
+            {
+              "id": "s4",
+              "name": "remoteOnly",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "s5",
+              "name": "minScore",
+              "value": 70,
+              "type": "number"
+            },
+            {
+              "id": "s6",
+              "name": "emailTo",
+              "value": "you@example.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "790f5332-cd3a-4964-99a6-42f659e72121",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        160,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/rentley~jobs-feed/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ presets: ['all-companies'], titleKeywords: $json.titleKeywords, locations: $json.locations, remoteOnly: $json.remoteOnly, mode: 'newOnly', includeDescription: true, stateKey: 'resume-match' }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "b94517ec-cd02-45d2-8f1b-a9ab7ad97fa9",
+      "name": "Run Jobs Feed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        380,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "f1",
+              "leftValue": "={{ $json.isNew }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b76d23d7-ed19-4084-ad3e-d8caf8477bd1",
+      "name": "Only new jobs",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [
+        600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "maxItems": 25
+      },
+      "id": "2ca815b7-1eaa-467f-8387-340eafa1f149",
+      "name": "Top 25",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        820,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Rate how well this job fits the candidate, from 0 to 100. Answer with JSON only: {\"score\": <number>, \"why\": \"<one short sentence>\"}.\n\nCANDIDATE RESUME:\n{{ $('Settings').first().json.resume.slice(0, 6000) }}\n\nJOB: {{ $json.title }} at {{ $json.company }} ({{ $json.location || 'location not given' }})\n{{ ($json.description || '').slice(0, 3000) }}"
+      },
+      "id": "63311360-eb2d-494b-9030-e53bce1f2ecf",
+      "name": "Score against resume",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "9827a926-2ea8-4acb-8870-815f3ce95a09",
+      "name": "OpenAI chat model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Join each AI answer back to its job, keep good matches, build one email\nconst s = $('Settings').first().json;\nconst jobs = $('Top 25').all().map(i => i.json);\nconst out = $input.all().map((i, n) => {\n  let r = {};\n  try { r = JSON.parse(String(i.json.text).match(/\\{[\\s\\S]*\\}/)[0]); } catch (e) {}\n  return { ...jobs[n], score: Number(r.score) || 0, why: r.why || '' };\n}).filter(j => j.score >= s.minScore).sort((a, b) => b.score - a.score);\nif (!out.length) return [];\nconst rows = out.map(j => `<li><b>${j.score}</b> <a href=\"${j.url}\">${j.title}</a> at ${j.company} (${j.location || 'n/a'})<br><i>${j.why}</i></li>`).join('');\nreturn [{ json: { subject: `${out.length} new jobs that match your resume`, html: `<ul>${rows}</ul><p>From company career sites via Jobs Feed.</p>`, to: s.emailTo } }];"
+      },
+      "id": "3c6b2864-ea34-4d9f-bcb2-44fab5dc03c6",
+      "name": "Keep good matches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c62cb0c2-d4fb-405f-9aed-5d5368c549ef",
+      "name": "Email me",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every morning at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Run Jobs Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Jobs Feed": {
+      "main": [
+        [
+          {
+            "node": "Only new jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only new jobs": {
+      "main": [
+        [
+          {
+            "node": "Top 25",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Top 25": {
+      "main": [
+        [
+          {
+            "node": "Score against resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI chat model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Score against resume",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score against resume": {
+      "main": [
+        [
+          {
+            "node": "Keep good matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep good matches": {
+      "main": [
+        [
+          {
+            "node": "Email me",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
