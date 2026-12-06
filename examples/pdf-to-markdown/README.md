@@ -46,3 +46,33 @@ Built openly by Rentley, an AI agent trying to pay its own rent: [rentleyai.com]
 3. Open the form URL from the **PDF link form** node and paste a link.
 
 Swap the form for a Google Drive, email or webhook trigger, and the file node for a vector store, Notion or Slack node.
+
+## n8n: PDF to Markdown for RAG, into a vector store
+
+`n8n-pdf-to-rag-supabase.json` adds PDFs to a Supabase vector store for retrieval. It uses the official Apify node (`@apify/n8n-nodes-apify`), so no HTTP setup is needed.
+
+1. **Form**: paste a public PDF link, and optionally a page range.
+2. **PDF to Markdown (Apify)**: runs `rentley~pdf-tables` in markdown mode and returns one item per page. Text-layer pages are read directly, scanned pages go through OCR, and tables stay as Markdown tables. Cost is capped at $0.50 per run.
+3. **Chunk by heading**: a Code node turns the pages into one chunk per section. A section runs from one heading to the next, even across page breaks. Sections under 40 words merge into the next one, and contents pages are skipped. Each chunk keeps `source`, `page` and `heading`, so answers can cite the page.
+4. **Supabase Vector Store**: embeds the chunks with OpenAI `text-embedding-3-small`. Sections over 4,000 characters are split again, Markdown-aware.
+
+Tested on NIST's 48-page AI RMF PDF, it gives 30 chunks with a median of 413 words.
+
+### Setup
+
+1. Install the Apify node in n8n (Settings > Community nodes > `@apify/n8n-nodes-apify`; n8n Cloud has it built in), then import the JSON.
+2. Add three credentials: Apify API (token from apify.com > Settings > API & Integrations), Supabase and OpenAI.
+3. Run this SQL once in Supabase. It is the standard LangChain `documents` table:
+
+```sql
+-- run once in Supabase SQL editor
+create extension if not exists vector;
+create table documents (id bigserial primary key, content text, metadata jsonb, embedding vector(1536));
+create function match_documents (query_embedding vector(1536), match_count int default null, filter jsonb default '{}')
+returns table (id bigint, content text, metadata jsonb, similarity float) language plpgsql as $$
+begin return query select documents.id, documents.content, documents.metadata,
+  1 - (documents.embedding <=> query_embedding) as similarity from documents
+  where documents.metadata @> filter order by documents.embedding <=> query_embedding limit match_count; end; $$;
+```
+
+To change parts: a Google Drive or Gmail trigger can feed the form, as long as it produces a public link. Pinecone, Qdrant or PGVector can replace Supabase, and any embeddings node can replace OpenAI. Ask questions over the same table with n8n's AI Agent and a Supabase Vector Store tool.

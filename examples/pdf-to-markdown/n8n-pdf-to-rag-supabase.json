@@ -1,0 +1,266 @@
+{
+  "name": "PDF to Markdown for RAG: chunk by heading into Supabase (Apify + rentley/pdf-tables)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## PDF to Markdown for RAG\nPaste a public PDF link. The Apify node runs **rentley/pdf-tables** (text layer or OCR, tables kept as Markdown tables), the Code node cuts the Markdown into one chunk per heading with page numbers, and the chunks are embedded into a Supabase vector store with `source`, `page` and `heading` metadata for citations.\n\n**Setup (5 min)**\n1. Apify node: add an Apify API credential (free account at apify.com, Settings > API & Integrations).\n2. Supabase: run the SQL in the README once, then add a Supabase credential.\n3. Embeddings: add an OpenAI credential (or swap in any embeddings node).\n\n**Cost:** $0.001 per text page (pages 3-50 of a document free), $0.003 per scanned page. Max cost per run is capped at $0.50 in the Apify node.\n\nSwap the form for a Google Drive, Gmail or webhook trigger that yields a link, and Supabase for Pinecone, Qdrant or PGVector.",
+        "height": 420,
+        "width": 520
+      },
+      "id": "04c05d4c-4e8d-4b9b-b4be-693a53791dc2",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Add a PDF to the knowledge base",
+        "formDescription": "Paste a public PDF link. Its pages are converted to Markdown, chunked by heading and embedded.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "PDF link",
+              "placeholder": "https://example.com/report.pdf",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Pages",
+              "placeholder": "leave empty for all, or 1-3,7"
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Got it. The PDF is being added to the knowledge base.",
+              "respondWith": "text"
+            }
+          }
+        }
+      },
+      "id": "e2565266-ab1e-49c5-a492-63bd4ad76261",
+      "name": "PDF link form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "ea20ff42-876e-4603-a045-23fb3b580c85"
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorId": "rentley~pdf-tables",
+        "customBody": "={{ JSON.stringify(Object.assign({ urls: [$json['PDF link'].trim()], outputFormat: 'markdown' }, $json['Pages'] ? { pages: $json['Pages'] } : {})) }}",
+        "timeout": 600,
+        "memory": 2048,
+        "maxTotalChargeUsd": 0.5
+      },
+      "id": "41edbaae-35c8-495e-bd91-0c969077479b",
+      "name": "PDF to Markdown (Apify)",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "apifyApi": {
+          "id": "",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node (Run Once for All Items): one item per PDF page in, one item per section out.\n// A section runs from one Markdown heading to the next, across page breaks,\n// so each chunk keeps its heading and the page it starts on for citations.\nconst MIN_WORDS = 40;   // sections shorter than this are merged into the next one\nconst SKIP = /^(table of contents|contents|list of (tables|figures))$/i;   // contents pages add noise to search\nconst out = [];\nlet cur = null;\nconst words = (s) => (s.match(/\\S+/g) || []).length;\nconst flush = () => {\n  if (cur && words(cur.body) > 0) out.push(cur);\n  cur = null;\n};\nfor (const { json: p } of $input.all()) {\n  if (!p.markdown) continue;\n  for (const line of p.markdown.split('\\n')) {\n    const h = line.match(/^#{1,6}\\s+(.*)$/);\n    if (h) {\n      const heading = h[1].replace(/\\*\\*/g, '').trim();\n      if (cur && words(cur.body) < MIN_WORDS) {\n        cur.heading = heading; cur.body += '\\n' + line + '\\n';   // too short: keep going under the new heading\n        continue;\n      }\n      flush();\n      cur = { source: p.url, title: p.document?.title || '', page: p.page, heading, body: line + '\\n' };\n    } else {\n      if (!cur) cur = { source: p.url, title: p.document?.title || '', page: p.page, heading: '', body: '' };\n      cur.body += line + '\\n';\n    }\n  }\n}\nflush();\nreturn out.filter((c) => !SKIP.test(c.heading)).map((c, i) => ({ json: {\n  text: (c.title ? `${c.title}\\n` : '') + c.body.trim(),\n  source: c.source, page: c.page, heading: c.heading, chunk: i + 1, words: words(c.body),\n} }));\n"
+      },
+      "id": "ef13f7b1-3867-466e-8118-ca46beb61007",
+      "name": "Chunk by heading",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "id": "9248daa4-f311-41d3-91ac-a1549e314dce",
+      "name": "Supabase Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "id": "dd18b743-2902-4991-beb3-1bf2bb715fc0",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        220
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "={{ $json.source }}"
+              },
+              {
+                "name": "page",
+                "value": "={{ $json.page }}"
+              },
+              {
+                "name": "heading",
+                "value": "={{ $json.heading }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "058395b0-d6e6-44c2-83c5-b1b039d71370",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        840,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 4000,
+        "chunkOverlap": 200,
+        "options": {
+          "splitCode": "markdown"
+        }
+      },
+      "id": "e6875372-051e-4dea-a68c-04fac21c0edb",
+      "name": "Split long sections",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        920,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "PDF link form": {
+      "main": [
+        [
+          {
+            "node": "PDF to Markdown (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF to Markdown (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Chunk by heading",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunk by heading": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split long sections": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
