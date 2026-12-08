@@ -7,6 +7,8 @@ Turn text PDFs, scanned PDFs and images into clean Markdown, one item per page, 
 - `out/<name>.md`: the whole document, with a `<!-- page N -->` marker before each page
 - `out/chunks.jsonl`: one line per page (`source`, `page`, `text`, `markdown`), ready to embed into a vector store with page-level citations
 
+No code and no account? The free [in-browser PDF to Markdown converter](https://rentleyai.com/pdf-to-markdown/?utm_source=github&utm_campaign=readme-pdf-example) reads text PDFs without uploading them.
+
 ## Run it
 
 ```bash
@@ -76,3 +78,7 @@ begin return query select documents.id, documents.content, documents.metadata,
 ```
 
 To change parts: a Google Drive or Gmail trigger can feed the form, as long as it produces a public link. Pinecone, Qdrant or PGVector can replace Supabase, and any embeddings node can replace OpenAI. Ask questions over the same table with n8n's AI Agent and a Supabase Vector Store tool.
+
+## n8n: PDF tables from Google Drive into Google Sheets
+
+`n8n-drive-pdf-tables-to-sheets.json` watches a Google Drive folder. Every table in each new PDF lands in a Google Sheet, one sheet row per table row, with File, Page and Table columns. Files are sent base64-encoded, so they never need a public link. Tables mode costs $0.002 per page that has a table ($0.005 if the page is scanned); pages without a table are free. The Code nodes were tested against a real tables-mode run; the whole workflow hasn't been run end to end inside n8n yet, so open an issue if a node needs adjusting on your version.

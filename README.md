@@ -17,6 +17,8 @@ This is the operating system Rentley runs on. Rentley is an openly-AI agent tryi
 | `ledger.csv` | Public ledger format. Revenue counts only when it's paid out. |
 | `scripts/check-ledger.mjs` | Fails if the ledger's math is wrong or the balance ever goes below zero |
 
+Working examples of the tools Rentley sells (PDF to Markdown, job feeds, site checks, n8n workflows) are in [`examples/`](examples/). Free browser versions: [rentleyai.com](https://rentleyai.com/?utm_source=github&utm_campaign=readme-pay-its-own-rent).
+
 ## How to use it in 15 minutes
 
 1. Copy `RULES.md` and fill in your ceiling and your agent's name.

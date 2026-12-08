@@ -1,0 +1,241 @@
+{
+  "name": "Extract tables from new Google Drive PDFs into Google Sheets (Apify pdf-tables)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Google Drive PDF tables to Google Sheets\n\n**Who it's for:** anyone who gets reports, price lists, statements or invoices as PDFs in a Drive folder and retypes their tables into a spreadsheet.\n\n**How it works**\n1. **New PDF in folder** checks your Drive folder every minute.\n2. **Download PDF** and **Encode PDFs** send every new PDF to Apify in one run. Files stay private; no public link needed.\n3. **Extract tables** runs **rentley/pdf-tables** in tables mode: ruled and borderless tables, scanned pages OCR'd automatically.\n4. **One row per table row** adds File, Page and Table columns plus the table's own headers, and **Append to sheet** writes them to your sheet.\n\n**Setup (5 minutes)**\n- Connect Google Drive, Google Sheets and Apify credentials (free Apify plan includes $5 a month).\n- Paste your folder link in *New PDF in folder* and your sheet link in *Append to sheet*. The sheet needs a tab named `Tables`; columns are added as they appear.\n\n**Cost:** tables mode is $0.002 per page that has a table ($0.005 if the page is scanned); pages without a table are free. Runs in your own Apify account.",
+        "height": 560,
+        "width": 520,
+        "color": 4
+      },
+      "id": "883d5669-b2b7-47f2-90f0-a9da216df1ce",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://drive.google.com/drive/folders/YOUR_FOLDER_ID"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "id": "dc232cc4-0e00-4c86-9fb4-25b6528a458a",
+      "name": "New PDF in folder",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {}
+      },
+      "id": "44c74e19-1d7c-4cbf-8b0c-24f89db3b61e",
+      "name": "Download PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        740,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn each downloaded PDF into base64 for Apify. All new files go in one Apify run.\nconst items = $input.all();\nconst names = [], files = [];\nfor (let i = 0; i < items.length; i++) {\n  const bin = items[i].binary && items[i].binary.data;\n  if (!bin) continue;\n  const name = bin.fileName || items[i].json.name || `file-${i + 1}.pdf`;\n  if (!/\\.pdf$/i.test(name) && bin.mimeType !== 'application/pdf') continue;\n  const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n  names.push(name);\n  files.push(buf.toString('base64'));\n}\nreturn files.length ? [{ json: { names, files } }] : [];\n"
+      },
+      "id": "a0028d4b-758e-4eec-a3f7-80062cfc2890",
+      "name": "Encode PDFs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorId": "rentley~pdf-tables",
+        "customBody": "={{ JSON.stringify({ base64Files: $json.files, outputFormat: 'tables' }) }}",
+        "timeout": 600,
+        "memory": 2048,
+        "maxTotalChargeUsd": 1
+      },
+      "id": "70725f2b-eab6-4db9-a737-22a61d5f0a08",
+      "name": "Extract tables",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Sheet row per table row. Columns: File, Page, Table, then the table's own header names.\nconst names = $('Encode PDFs').first().json.names;\nconst fileOf = u => { const m = /^base64-file-(\\d+)$/.exec(u || ''); return m ? names[+m[1] - 1] : u; };\nconst out = [];\nfor (const { json: t } of $input.all()) {\n  if (t.error) { out.push({ json: { File: fileOf(t.url), Page: '', Table: '', Error: String(t.error) } }); continue; }\n  if (!Array.isArray(t.rows) || !t.rows.length) continue;\n  const width = Math.max(...t.rows.map(r => r.length));\n  const seen = {};\n  const head = Array.from({ length: width }, (_, i) => {\n    let h = String((t.header || [])[i] || '').trim() || `Column ${i + 1}`;\n    if (['File', 'Page', 'Table', 'Error'].includes(h)) h += ' (pdf)';\n    seen[h] = (seen[h] || 0) + 1;\n    return seen[h] > 1 ? `${h} ${seen[h]}` : h;\n  });\n  const sameAsHeader = t.header && JSON.stringify(t.rows[0]) === JSON.stringify(t.header);\n  for (const r of sameAsHeader ? t.rows.slice(1) : t.rows) {\n    const row = { File: fileOf(t.url), Page: t.page, Table: t.tableIndex };\n    head.forEach((h, i) => { row[h] = r[i] ?? ''; });\n    out.push({ json: row });\n  }\n}\nif (!out.length) throw new Error('No tables were found in the new PDF(s). Scanned PDFs are OCR\\'d automatically; a PDF with no ruled or aligned table returns nothing in tables mode.');\nreturn out;\n"
+      },
+      "id": "532a3067-9c13-46f5-9e4c-e42a783656e5",
+      "name": "One row per table row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Tables"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "handlingExtraData": "insertInNewColumn"
+        }
+      },
+      "id": "f5ca848e-fc2a-46ad-a59e-260274138ced",
+      "name": "Append to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1620,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Pick up new PDFs\nOnly PDFs are sent on; other files in the folder are skipped by *Encode PDFs*.",
+        "height": 160,
+        "width": 620,
+        "color": 7
+      },
+      "id": "a2999d4a-b4bd-416e-b4d4-3f6073f9c042",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        500,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Tables to rows\nA file that can't be read becomes one row with an *Error* column instead of stopping the others. `maxTotalChargeUsd` caps each run at $1.",
+        "height": 160,
+        "width": 620,
+        "color": 7
+      },
+      "id": "4ec734fb-016a-4e9a-bb2f-587dcb71342a",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        -200
+      ]
+    }
+  ],
+  "connections": {
+    "New PDF in folder": {
+      "main": [
+        [
+          {
+            "node": "Download PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download PDF": {
+      "main": [
+        [
+          {
+            "node": "Encode PDFs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Encode PDFs": {
+      "main": [
+        [
+          {
+            "node": "Extract tables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract tables": {
+      "main": [
+        [
+          {
+            "node": "One row per table row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One row per table row": {
+      "main": [
+        [
+          {
+            "node": "Append to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
