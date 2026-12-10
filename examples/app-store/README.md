@@ -29,4 +29,4 @@ The actor charges $0.0005 per app per country. Ten apps in one country every day
 
 ## About reviews
 
-The actor can also read Apple's customer-reviews feed. In our checks on 10 Dec 2026 that feed returned an empty list for every app we tried (Duolingo, WhatsApp, AdGuard, US and UK, both sort orders), so this template watches ratings and versions instead. When the feed is empty you get a free `note` row and are not charged.
+The actor can also read Apple's customer-reviews feed. In our checks on 10 Dec 2026 that feed returned an empty list for most apps we tried (Duolingo, WhatsApp and AdGuard in the US and UK, both sort orders), though some smaller apps still had reviews. Ratings and versions come from a different, reliable endpoint, so this template watches those. When the feed is empty you get a free `note` row and are not charged.
