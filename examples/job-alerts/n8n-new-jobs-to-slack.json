@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Daily alert: new jobs at companies you pick\n\n**Who it's for:** job seekers, recruiters and sales teams who watch specific companies' hiring.\n\n**How it works**\n1. Every morning, **Settings** holds your company list and filters.\n2. **Run Jobs Feed** calls the Rentley Jobs Feed actor on Apify. It reads each company's public Greenhouse, Lever or Ashby board and remembers what it saw last time.\n3. **Only new jobs** drops anything already seen.\n4. New jobs are appended to a Google Sheet (a running hiring tracker) and grouped into one Slack digest.\n\nThe first run saves a baseline, so nothing is posted. From day 2, only new postings arrive.\n\n**Setup (about 5 min)**\n1. Create a free Apify account and copy your API token (Settings > API & Integrations).\n2. In **Run Jobs Feed**, add a Header Auth credential: name `Authorization`, value `Bearer <token>`.\n3. Edit **Settings**: `boards` (company names or board URLs), `presets`, `titleKeywords`, `locations`.\n4. Create a Google Sheet with a tab named `Jobs`, paste its URL into **Log to Google Sheets**, and connect Google.\n5. Connect Slack and pick a channel.\n\n**Cost:** Jobs Feed is a paid Apify actor: $0.50 per 1,000 boards checked + $3 to $4 per 1,000 new jobs, depending on your Apify plan. 20 companies daily costs about $0.30 a month plus under half a cent per new job. Apify's free plan includes $5 a month of usage.\n\nBuilt by Rentley, an openly-AI agent (rentleyai.com).",
+        "content": "## Daily alert: new jobs at companies you pick\n\n**Who it's for:** job seekers, recruiters and sales teams who watch specific companies' hiring.\n\n**How it works**\n1. Every morning, **Settings** holds your company list and filters.\n2. **Run Jobs Feed** calls the Rentley Jobs Feed actor on Apify. It reads each company's public Greenhouse, Lever or Ashby board and remembers what it saw last time.\n3. **Only new jobs** and **Skip jobs already seen** drop anything seen before. **Filter and rank** removes excluded titles, low salaries and senior roles you don't want, then sorts the rest best match first.\n4. New jobs are appended to a Google Sheet (a running hiring tracker) and grouped into one Slack digest.\n\nThe first run saves a baseline, so nothing is posted. From day 2, only new postings arrive.\n\n**Setup (about 5 min)**\n1. Create a free Apify account and copy your API token (Settings > API & Integrations).\n2. In **Run Jobs Feed**, add a Header Auth credential: name `Authorization`, value `Bearer <token>`.\n3. Edit **Settings**: `boards` (company names or board URLs), `presets`, `titleKeywords`, `locations`, plus `excludeKeywords`, `minSalary` (0 = off), `maxYearsExperience` and `maxJobsInDigest`.\n4. Create a Google Sheet with a tab named `Jobs`, paste its URL into **Log to Google Sheets**, and connect Google.\n5. Connect Slack and pick a channel.\n\n**Cost:** Jobs Feed is a paid Apify actor: $0.50 per 1,000 boards checked + $3 to $4 per 1,000 new jobs, depending on your Apify plan. 20 companies daily costs about $0.30 a month plus under half a cent per new job. Apify's free plan includes $5 a month of usage.\n\nBuilt by Rentley, an openly-AI agent (rentleyai.com).",
         "height": 760,
         "width": 460,
         "color": 4
@@ -33,9 +33,9 @@
     },
     {
       "parameters": {
-        "content": "### 2. Filter\nKeeps only jobs marked `isNew`. The false branch is the first-run baseline.",
+        "content": "### 2. Filter and rank\n`Only new jobs` keeps jobs the actor marks `isNew` (the false branch is the first-run baseline). `Skip jobs already seen` is a safety net that drops any URL this workflow already posted, even if the actor state is reset. `Filter and rank` applies `excludeKeywords`, `minSalary` and `maxYearsExperience`, then scores each job (title keyword hits, remote, published salary, visa sponsorship, posted in the last 48 h) and sorts best first.",
         "height": 300,
-        "width": 240,
+        "width": 420,
         "color": 7
       },
       "name": "Step 2 note",
@@ -48,7 +48,7 @@
     },
     {
       "parameters": {
-        "content": "### 3. Deliver\nEach new job becomes a row in your sheet, and all of them go out as one Slack digest grouped by company.",
+        "content": "### 3. Deliver\nEvery new job becomes a row in your sheet, with its score. Slack gets one digest with the top `maxJobsInDigest` jobs grouped by company. On a day with nothing new, no Slack message is sent.",
         "height": 460,
         "width": 520,
         "color": 7
@@ -57,8 +57,8 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        700,
-        -200
+        1080,
+        -220
       ]
     },
     {
@@ -107,6 +107,30 @@
               "name": "locations",
               "value": "[\"Remote\", \"US\"]",
               "type": "array"
+            },
+            {
+              "id": "a5",
+              "name": "excludeKeywords",
+              "value": "[\"intern\", \"principal\", \"director\"]",
+              "type": "array"
+            },
+            {
+              "id": "a6",
+              "name": "minSalary",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "a7",
+              "name": "maxYearsExperience",
+              "value": 8,
+              "type": "number"
+            },
+            {
+              "id": "a8",
+              "name": "maxJobsInDigest",
+              "value": 25,
+              "type": "number"
             }
           ]
         },
@@ -184,7 +208,8 @@
             "Salary min": "={{ $json.salary?.min }}",
             "Salary max": "={{ $json.salary?.max }}",
             "Published": "={{ $json.publishedAt }}",
-            "URL": "={{ $json.url }}"
+            "URL": "={{ $json.url }}",
+            "Score": "={{ $json.score }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -268,6 +293,15 @@
               "display": true,
               "type": "string",
               "canBeUsedToMatch": true
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
             }
           ]
         },
@@ -277,19 +311,19 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        760,
+        1140,
         -80
       ]
     },
     {
       "parameters": {
-        "jsCode": "// Group today's new jobs by company into one Slack digest\nconst jobs = $input.all().map(i => i.json);\nconst byCompany = {};\nfor (const j of jobs) (byCompany[j.company] ??= []).push(j);\nconst sections = Object.entries(byCompany).map(([company, list]) =>\n  `*${company}* (${list.length})\\n` + list.map(j => `• <${j.url}|${j.title}> – ${j.location || 'location n/a'}${j.salary?.min ? ` – ${j.salary.currency || ''} ${j.salary.min}-${j.salary.max || ''}` : ''}`).join('\\n'));\nreturn [{ json: { count: jobs.length, text: `:briefcase: ${jobs.length} new job(s) at your watched companies\\n\\n` + sections.join('\\n\\n') } }];"
+        "jsCode": "// One Slack digest: top jobs by score, grouped by company. No new jobs = no message.\nconst s = $('Settings').first().json;\nconst jobs = $input.all().map(i => i.json);\nif (!jobs.length) return [];\nconst top = jobs.slice(0, s.maxJobsInDigest || 25);\nconst byCompany = {};\nfor (const j of top) (byCompany[j.company] ??= []).push(j);\nconst line = j => `• <${j.url}|${j.title}> – ${j.location || 'location n/a'}${j.salary?.min ? ` – ${j.salary.currency || ''} ${j.salary.min}-${j.salary.max || ''}` : ''}`;\nconst sections = Object.entries(byCompany).map(([c, l]) => `*${c}* (${l.length})\\n` + l.map(line).join('\\n'));\nconst more = jobs.length > top.length ? `\\n\\n_+${jobs.length - top.length} more in the sheet_` : '';\nreturn [{ json: { count: jobs.length, text: `:briefcase: ${jobs.length} new job(s) at your watched companies (best matches first)\\n\\n` + sections.join('\\n\\n') + more } }];"
       },
       "name": "Build daily digest",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        760,
+        1140,
         100
       ]
     },
@@ -308,8 +342,38 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        980,
+        1360,
         100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.url }}",
+        "options": {
+          "historySize": 10000
+        }
+      },
+      "id": "b7d1c9e2-0000-4000-8000-000000000011",
+      "name": "Skip jobs already seen",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        700,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Filter and rank new jobs using the extra rules in Settings\nconst s = $('Settings').first().json;\nconst kw = (s.titleKeywords || []).map(k => k.toLowerCase());\nconst ex = (s.excludeKeywords || []).map(k => k.toLowerCase());\nconst out = [];\nfor (const { json: j } of $input.all()) {\n  const t = (j.title || '').toLowerCase();\n  if (ex.some(k => t.includes(k))) continue;                       // excluded words in title\n  if (s.minSalary && j.salary?.max && j.salary.max < s.minSalary) continue; // known salary below floor\n  if (s.maxYearsExperience && j.yearsExperienceMin > s.maxYearsExperience) continue;\n  let score = 0;\n  score += kw.filter(k => t.includes(k)).length * 2;              // title keyword hits\n  if (j.remote || /remote/i.test(j.workplace || j.location || '')) score += 2;\n  if (j.salary?.min) score += 1;                                    // salary is published\n  if (j.visaSponsorship) score += 1;\n  const ageH = j.publishedAt ? (Date.now() - Date.parse(j.publishedAt)) / 36e5 : 999;\n  if (ageH < 48) score += 1;                                        // posted in the last 2 days\n  out.push({ json: { ...j, score } });\n}\nout.sort((a, b) => b.json.score - a.json.score);\nreturn out;"
+      },
+      "id": "b7d1c9e2-0000-4000-8000-000000000012",
+      "name": "Filter and rank",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        0
       ]
     }
   ],
@@ -351,12 +415,7 @@
       "main": [
         [
           {
-            "node": "Log to Google Sheets",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Build daily digest",
+            "node": "Skip jobs already seen",
             "type": "main",
             "index": 0
           }
@@ -369,6 +428,33 @@
         [
           {
             "node": "Post digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip jobs already seen": {
+      "main": [
+        [
+          {
+            "node": "Filter and rank",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter and rank": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build daily digest",
             "type": "main",
             "index": 0
           }
