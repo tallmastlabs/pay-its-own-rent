@@ -1,0 +1,286 @@
+{
+  "name": "Daily App Store watch: rating drops, new versions and chart moves to Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Daily App Store watch: rating drops, new versions and chart moves\n\n**Who it's for:** indie developers, app marketers and agencies watching their own apps and their competitors.\n\n**How it works**\n1. Every morning, **Settings** holds the apps and countries to watch.\n2. **Get App Store data** runs the Rentley App Store actor on Apify (Apple's public lookup API and top charts).\n3. **Compare with last run** keeps yesterday's numbers in the workflow and flags a rating drop, a new version or a chart move.\n4. Every app gets a row in Google Sheets; Slack gets one message only when something changed.\n\n**Setup (5 min)**\n- Apify account: create a *Header Auth* credential with name `Authorization` and value `Bearer YOUR_APIFY_TOKEN`.\n- Put your apps (App Store URLs, numeric ids or bundle ids) in **Settings**.\n- Connect Google Sheets (make a sheet tab called `App watch`) and Slack.\n- Activate the workflow. The first run saves a baseline; alerts start from the second run.\n\n**Cost:** $0.0005 per app per country per run. 10 apps in 1 country daily is about $0.15 a month. Turning on the top-100 chart adds about $1.50 a month.",
+        "height": 620,
+        "width": 520
+      },
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Fetch\nEdit **Settings**: `appIds`, `countries`, `ratingDropAlert` (0.02 = alert when the average falls by 0.02 stars), `chart` (`none`, `top-free` or `top-paid`) and `rankMoveAlert`.",
+        "height": 420,
+        "width": 520,
+        "color": 7
+      },
+      "name": "Step 1 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Compare and deliver\nThe last numbers are kept in workflow static data, which n8n saves on production runs only (workflow Active), not on manual test runs. Rows go to the sheet every day; Slack only hears about changes.",
+        "height": 620,
+        "width": 760,
+        "color": 7
+      },
+      "name": "Step 2 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "name": "Every morning at 8",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -20,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "appIds",
+              "value": "[\"https://apps.apple.com/us/app/duolingo-language-lessons/id570060128\", \"com.memrise.ios.memrisecompanion\"]",
+              "type": "array"
+            },
+            {
+              "id": "a2",
+              "name": "countries",
+              "value": "[\"us\", \"gb\"]",
+              "type": "array"
+            },
+            {
+              "id": "a3",
+              "name": "ratingDropAlert",
+              "value": 0.02,
+              "type": "number"
+            },
+            {
+              "id": "a4",
+              "name": "chart",
+              "value": "none",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "chartLimit",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "a6",
+              "name": "rankMoveAlert",
+              "value": 5,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/rentley~app-store/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ appIds: $json.appIds, countries: $json.countries, chart: $json.chart, chartLimit: $json.chartLimit, includeAppDetails: true, includeReviews: false }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "name": "Get App Store data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Compare today's App Store numbers with the last run (kept in workflow static data).\n// Static data is saved only on production runs (workflow Active), not on manual test runs.\nconst s = $('Settings').first().json;\nconst store = $getWorkflowStaticData('global');\nstore.apps = store.apps || {};\nconst watch = new Set((s.appIds || []).map(a => String(a).match(/(\\d{6,})/)?.[1] || String(a)));\nconst rows = $input.all().map(i => i.json).filter(r => r.type === 'app');\nconst rank = {};\nfor (const r of rows) if (r.chartRank) rank[r.appId + '|' + r.country] = r.chartRank;\nconst out = [];\nconst seen = new Set();\nfor (const r of rows) {\n  if (!watch.has(String(r.appId)) && !watch.has(String(r.bundleId))) continue;\n  const key = r.appId + '|' + r.country;\n  if (seen.has(key)) continue;\n  seen.add(key);\n  const now = { rating: r.rating ?? null, ratingCount: r.ratingCount ?? null, version: r.version ?? null, rank: rank[key] || null };\n  const prev = store.apps[key];\n  const changes = [];\n  if (prev) {\n    if (prev.rating != null && now.rating != null && prev.rating - now.rating >= s.ratingDropAlert)\n      changes.push(`rating fell ${prev.rating.toFixed(2)} -> ${now.rating.toFixed(2)}`);\n    if (prev.version && now.version && prev.version !== now.version)\n      changes.push(`new version ${now.version} (was ${prev.version})`);\n    if (s.chart !== 'none') {\n      if (prev.rank && !now.rank) changes.push(`left the top ${s.chartLimit} (was #${prev.rank})`);\n      else if (!prev.rank && now.rank) changes.push(`entered the chart at #${now.rank}`);\n      else if (prev.rank && now.rank && Math.abs(prev.rank - now.rank) >= s.rankMoveAlert)\n        changes.push(`chart #${prev.rank} -> #${now.rank}`);\n    }\n  }\n  store.apps[key] = now;\n  out.push({ json: {\n    date: $now.toISODate(), app: r.name, appId: r.appId, country: r.country,\n    rating: now.rating, ratingCount: now.ratingCount,\n    newRatings: prev && prev.ratingCount != null && now.ratingCount != null ? now.ratingCount - prev.ratingCount : null,\n    version: now.version, chartRank: now.rank, changes: changes.join('; '),\n    url: `https://apps.apple.com/${r.country}/app/id${r.appId}`,\n  } });\n}\nreturn out;"
+      },
+      "name": "Compare with last run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "App watch"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $json.date }}",
+            "App": "={{ $json.app }}",
+            "Country": "={{ $json.country }}",
+            "Rating": "={{ $json.rating }}",
+            "Ratings": "={{ $json.ratingCount }}",
+            "New ratings": "={{ $json.newRatings }}",
+            "Version": "={{ $json.version }}",
+            "Chart rank": "={{ $json.chartRank }}",
+            "Changes": "={{ $json.changes }}",
+            "Link": "={{ $json.url }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "name": "Log to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing only the apps that changed. Nothing changed = no message.\nconst changed = $input.all().map(i => i.json).filter(r => r.changes);\nif (!changed.length) return [];\nconst lines = changed.map(r => `• <${r.url}|${r.app}> (${r.country.toUpperCase()}): ${r.changes}`);\nreturn [{ json: { text: `*App Store watch, ${$now.toISODate()}*\\n${lines.join('\\n')}` } }];"
+      },
+      "name": "Build Slack alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#app-watch",
+          "mode": "name"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1100,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Every morning at 8": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get App Store data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get App Store data": {
+      "main": [
+        [
+          {
+            "node": "Compare with last run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare with last run": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack alert": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
