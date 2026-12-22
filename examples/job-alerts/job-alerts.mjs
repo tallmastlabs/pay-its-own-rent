@@ -4,7 +4,7 @@
 // Note: Apify's free plan includes $5/month of usage, enough for daily checks of ~20 companies.
 
 const input = {
-  boards: ['Stripe', 'Anthropic', 'Linear'],   // company names or board URLs
+  boards: ['Stripe', 'Anthropic', 'Figma'],    // company names or board URLs
   mode: 'newOnly',                              // only jobs that appeared since the last run
   titleKeywords: ['engineer'],
   locations: ['Remote', 'US'],
