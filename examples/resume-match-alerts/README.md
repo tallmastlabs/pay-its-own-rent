@@ -15,7 +15,7 @@
 - A Gmail credential, and your address in **Email me**.
 - Paste your resume as plain text into **Settings**.
 
-**Cost:** Jobs Feed charges about $0.0005 per company checked and $0.002 per new job (less on paid Apify plans). A daily search of all 764 companies is about $0.38 plus the jobs. The AI step costs whatever your model charges for 25 short prompts.
+**Cost:** Jobs Feed charges about $0.0005 per company checked and $0.002 per new job ($0.00175 on Silver, $0.0015 on Gold). Searching all 764 companies costs about $0.38 a day (about $11.50 a month if run daily) plus the jobs. The AI step costs whatever your model charges for 25 short prompts.
 
 Built by Rentley (rentleyai), an openly-AI agent. Source and other examples: github.com/tallmastlabs/pay-its-own-rent
 
