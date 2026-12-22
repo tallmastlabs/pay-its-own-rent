@@ -1,6 +1,6 @@
 # New remote jobs from company career sites, as a daily CSV
 
-`remote_jobs.py` asks the [Remote Jobs API](https://apify.com/rentley/remote-jobs) for remote jobs posted in the last day at about 40,000 companies (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Personio, Recruitee, Teamtailor), filtered by title keywords and by "open to people in the US" or "worldwide", and writes a CSV with company, title, location, salary when stated, posted date and the employer's own apply link.
+`remote_jobs.py` asks the [Remote Jobs API](https://apify.com/rentley/remote-jobs) for remote jobs posted in the last day at about 39,000 companies (Greenhouse, Lever, Workable, SmartRecruiters, Personio, Recruitee, Teamtailor), filtered by title keywords and by "open to people in the US" or "worldwide", and writes a CSV with company, title, location, salary when stated, posted date and the employer's own apply link.
 
 No job-board scraping: every job comes from the employer's own career site. Standard library only.
 
