@@ -1,0 +1,25 @@
+{
+ "boards": [
+  "greenhouse:bitwarden",
+  "greenhouse:calendly",
+  "greenhouse:canonical",
+  "greenhouse:chainguard",
+  "greenhouse:coinbase",
+  "greenhouse:customerio",
+  "greenhouse:elastic",
+  "lever:fly",
+  "greenhouse:gitlab",
+  "greenhouse:grafanalabs",
+  "greenhouse:mattermost",
+  "lever:metabase",
+  "greenhouse:mozilla",
+  "greenhouse:netlify",
+  "greenhouse:planetscale",
+  "lever:sonatype",
+  "greenhouse:tailscale",
+  "lever:toptal",
+  "greenhouse:wikimedia"
+ ],
+ "mode": "newOnly",
+ "stateName": "kit-remote-first"
+}

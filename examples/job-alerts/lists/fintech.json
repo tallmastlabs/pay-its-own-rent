@@ -1,0 +1,27 @@
+{
+ "boards": [
+  "greenhouse:adyen",
+  "greenhouse:affirm",
+  "greenhouse:alloy",
+  "greenhouse:betterment",
+  "greenhouse:brex",
+  "greenhouse:carta",
+  "greenhouse:chime",
+  "greenhouse:coinbase",
+  "greenhouse:fireblocks",
+  "greenhouse:gocardless",
+  "greenhouse:gusto",
+  "greenhouse:kalshi",
+  "greenhouse:mercury",
+  "greenhouse:monzo",
+  "greenhouse:n26",
+  "greenhouse:robinhood",
+  "greenhouse:sofi",
+  "greenhouse:stripe",
+  "greenhouse:toast",
+  "greenhouse:upstart",
+  "lever:wealthfront"
+ ],
+ "mode": "newOnly",
+ "stateName": "kit-fintech"
+}

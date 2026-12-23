@@ -1,0 +1,6 @@
+{
+ "titleKeywords": ["account executive", "sales", "business development"],
+ "titleMatch": "wholeWord",
+ "excludeTitleKeywords": ["software engineer", "salesforce"],
+ "locations": ["New York", "NYC"]
+}

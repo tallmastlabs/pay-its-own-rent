@@ -1,0 +1,30 @@
+{
+ "boards": [
+  "greenhouse:axonius",
+  "greenhouse:bigid",
+  "greenhouse:bitwarden",
+  "greenhouse:chainguard",
+  "greenhouse:cloudflare",
+  "greenhouse:dashlane",
+  "greenhouse:expel",
+  "teamtailor:gitguardian",
+  "greenhouse:huntress",
+  "greenhouse:island",
+  "lever:jumpcloud",
+  "greenhouse:knowbe4",
+  "greenhouse:lastpass",
+  "greenhouse:lookout",
+  "greenhouse:netskope",
+  "greenhouse:okta",
+  "greenhouse:securityscorecard",
+  "lever:sysdig",
+  "greenhouse:tailscale",
+  "greenhouse:tanium",
+  "greenhouse:tines",
+  "greenhouse:torq",
+  "greenhouse:yubico",
+  "greenhouse:zscaler"
+ ],
+ "mode": "newOnly",
+ "stateName": "kit-security"
+}

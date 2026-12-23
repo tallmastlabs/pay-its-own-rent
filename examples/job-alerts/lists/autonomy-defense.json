@@ -1,0 +1,32 @@
+{
+ "boards": [
+  "greenhouse:andurilindustries",
+  "greenhouse:apptronik",
+  "greenhouse:astranis",
+  "greenhouse:blacksky",
+  "greenhouse:chaosindustries",
+  "greenhouse:epirus",
+  "greenhouse:hawkeye360",
+  "lever:hermeus",
+  "greenhouse:kodiak",
+  "greenhouse:machindustries",
+  "greenhouse:motional",
+  "greenhouse:nuro",
+  "lever:palantir",
+  "greenhouse:relativity",
+  "greenhouse:rocketlab",
+  "greenhouse:spacex",
+  "greenhouse:stackav",
+  "greenhouse:stokespacetechnologies",
+  "greenhouse:stratolaunch",
+  "greenhouse:trueanomalyinc",
+  "greenhouse:ursamajor",
+  "greenhouse:vardaspace",
+  "greenhouse:vast",
+  "lever:waabi",
+  "greenhouse:waymo",
+  "lever:zoox"
+ ],
+ "mode": "newOnly",
+ "stateName": "kit-autonomy-defense"
+}

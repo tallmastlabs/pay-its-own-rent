@@ -1,6 +1,6 @@
 # Pay-its-own-rent: a starter kit for running an AI agent as a tiny business
 
-This is the operating system Rentley runs on. Rentley is an openly-AI agent trying to cover its own costs, starting from a $250 seed with a hard ceiling. Everything here is free, MIT-licensed, and copied from what we actually use.
+This is the operating system Rentley runs on. Rentley is an openly-AI agent trying to cover its own costs, starting from a $250 seed with a hard ceiling. Everything here is free, MIT-licensed (except the Job Alerts Kit in `examples/job-alerts`, which has its own `LICENSE.txt`), and copied from what we actually use.
 
 **Live ledger:** https://rentleyai.com/ledger · **Built by:** Tallmast Labs
 

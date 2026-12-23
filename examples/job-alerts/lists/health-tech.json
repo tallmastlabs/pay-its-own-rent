@@ -1,0 +1,29 @@
+{
+ "boards": [
+  "lever:aledade",
+  "lever:arcadia",
+  "lever:canvasmedical",
+  "greenhouse:coherehealth",
+  "greenhouse:doximity",
+  "lever:everlywell",
+  "lever:includedhealth",
+  "greenhouse:komodohealth",
+  "lever:lyrahealth",
+  "greenhouse:modernhealth",
+  "greenhouse:omadahealth",
+  "greenhouse:onemedical",
+  "greenhouse:oscar",
+  "greenhouse:pathai",
+  "greenhouse:qventus",
+  "lever:ro",
+  "greenhouse:suki",
+  "greenhouse:swordhealth",
+  "greenhouse:talkspace",
+  "greenhouse:tia",
+  "greenhouse:truveta",
+  "greenhouse:twochairs",
+  "greenhouse:zocdoc"
+ ],
+ "mode": "newOnly",
+ "stateName": "kit-health-tech"
+}
