@@ -1,0 +1,27 @@
+{
+ "boards": [
+  "greenhouse:anthropic",
+  "greenhouse:assemblyai",
+  "greenhouse:coreweave",
+  "greenhouse:cresta",
+  "greenhouse:databricks",
+  "greenhouse:dataiku",
+  "greenhouse:descript",
+  "greenhouse:figureai",
+  "greenhouse:heygen",
+  "workable:huggingface",
+  "greenhouse:imbue",
+  "greenhouse:labelbox",
+  "greenhouse:lightmatter",
+  "greenhouse:observeai",
+  "greenhouse:scaleai",
+  "greenhouse:snorkelai",
+  "greenhouse:tenstorrent",
+  "greenhouse:togetherai",
+  "greenhouse:typeface",
+  "greenhouse:udio",
+  "greenhouse:vectara"
+ ],
+ "mode": "newOnly",
+ "stateName": "kit-ai-labs"
+}

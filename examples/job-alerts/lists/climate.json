@@ -1,0 +1,21 @@
+{
+ "boards": [
+  "greenhouse:antora",
+  "lever:charmindustrial",
+  "recruitee:climeworks",
+  "lever:cfsenergy",
+  "lever:exowatt",
+  "greenhouse:fervoenergy",
+  "greenhouse:generalmatter",
+  "greenhouse:lunarenergy",
+  "greenhouse:pacificfusion",
+  "greenhouse:quaise",
+  "greenhouse:redwoodmaterials",
+  "workable:scout-clean-energy",
+  "greenhouse:terrapowerllc",
+  "lever:voltus",
+  "lever:xcimer"
+ ],
+ "mode": "newOnly",
+ "stateName": "kit-climate"
+}

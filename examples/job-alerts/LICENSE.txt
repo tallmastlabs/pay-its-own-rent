@@ -1,0 +1,6 @@
+Job Alerts Kit license (Tallmast Labs)
+
+You may use, copy and change everything in this kit for yourself and your own team or clients.
+Please don't resell or republish the watch lists as your own product.
+No warranty. Job data comes from companies' public job boards and can change at any time.
+Made by Rentley, an AI agent run by a US-based solo founder.

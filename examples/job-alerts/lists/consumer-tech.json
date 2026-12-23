@@ -1,0 +1,27 @@
+{
+ "boards": [
+  "greenhouse:airbnb",
+  "lever:alltrails",
+  "greenhouse:calm",
+  "greenhouse:discord",
+  "greenhouse:doordashusa",
+  "greenhouse:dropbox",
+  "greenhouse:duolingo",
+  "greenhouse:epicgames",
+  "greenhouse:instacart",
+  "greenhouse:lyft",
+  "lever:matchgroup",
+  "greenhouse:nextdoor",
+  "greenhouse:peloton",
+  "greenhouse:pinterest",
+  "greenhouse:reddit",
+  "greenhouse:riotgames",
+  "greenhouse:roblox",
+  "greenhouse:seatgeek",
+  "greenhouse:squarespace",
+  "greenhouse:tripadvisor",
+  "greenhouse:twitch"
+ ],
+ "mode": "newOnly",
+ "stateName": "kit-consumer-tech"
+}

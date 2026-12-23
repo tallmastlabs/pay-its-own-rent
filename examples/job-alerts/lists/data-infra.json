@@ -1,0 +1,25 @@
+{
+ "boards": [
+  "lever:acceldata",
+  "greenhouse:cockroachlabs",
+  "greenhouse:collibra",
+  "greenhouse:databricks",
+  "greenhouse:dremio",
+  "greenhouse:elastic",
+  "greenhouse:fivetran",
+  "lever:immuta",
+  "greenhouse:imply",
+  "lever:matillion",
+  "greenhouse:mongodb",
+  "greenhouse:neo4j",
+  "greenhouse:planetscale",
+  "greenhouse:sigmacomputing",
+  "greenhouse:singlestore",
+  "greenhouse:starburst",
+  "greenhouse:pingcap",
+  "lever:tinybird",
+  "greenhouse:yugabyte"
+ ],
+ "mode": "newOnly",
+ "stateName": "kit-data-infra"
+}

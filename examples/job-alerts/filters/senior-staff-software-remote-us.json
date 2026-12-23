@@ -1,0 +1,6 @@
+{
+ "titleKeywords": ["senior software", "staff software", "principal software", "senior engineer", "staff engineer", "principal engineer"],
+ "excludeTitleKeywords": ["manager"],
+ "remoteOnly": true,
+ "remoteScope": "us"
+}
