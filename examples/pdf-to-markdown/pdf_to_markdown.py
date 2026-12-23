@@ -8,7 +8,7 @@ Usage:
 Writes, for each PDF: out/<name>.md (all pages, with page markers) and adds one line per
 page to out/chunks.jsonl ({"source", "page", "text", "markdown"}) for a vector store.
 Uses only the Python standard library. Calls the PDF to Markdown actor on Apify:
-https://apify.com/rentley/pdf-tables ($0.001 per text page, $0.003 per scanned page).
+https://apify.com/rentley/pdf-tables ($0.002 per text PDF of 2 to 50 pages, $0.003 per scanned page).
 """
 import json, os, re, sys, urllib.request
 from collections import defaultdict

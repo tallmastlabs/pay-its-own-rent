@@ -15,7 +15,7 @@ The first run lists everything as a baseline. After that you only get what's new
 
 ## Cost
 
-$0.001 per page crawled plus $0.01 per site. A 100-page site checked weekly is about $0.50 a month. Apify's free plan includes monthly credit.
+$0.001 per page crawled plus $0.004 per site. A 100-page site checked weekly is about $0.45 a month. Apify's free plan includes monthly credit.
 
 ## First result
 
