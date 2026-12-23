@@ -21,4 +21,4 @@ The first run stores baselines, so alerts start from the second week.
 
 ## Cost
 
-$0.002 per screenshot. 20 pages checked weekly is about $0.17 a month. Apify's free plan includes monthly credit.
+$0.001 per screenshot. 20 pages checked weekly is about $0.09 a month. Apify's free plan includes monthly credit.

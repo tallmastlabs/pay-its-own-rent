@@ -29,7 +29,7 @@ Want only the tables as CSV? Send `"outputFormat": "tables"` and read each item'
 
 ## Cost
 
-$0.001 per text page and $0.003 per scanned page (OCR). Blank pages and failed downloads are free. Apify's free plan includes monthly credit, which covers a few thousand pages.
+A text PDF costs $0.001 for one page and $0.002 for 2 to 50 pages, then $0.001 for every 25 more pages. A scanned page read by OCR costs $0.003. Blank pages and failed downloads are free. Apify's free plan includes monthly credit.
 
 ## Good to know
 
